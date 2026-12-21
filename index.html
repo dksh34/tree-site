@@ -3,19 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Gifts hooray!</title>
+    <title>gifting tree !!</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <h1>GIFTS HOORAY :D</h1>
-    <p id="count">0 gifts!</p>
+    <p id="count">gifts: 0</p>
     <p id="hint" hidden>tap the tree where you want your gift!</p>
+    <p id="status" role="status" aria-live="polite" hidden></p>
 
     <div id="tree">
-        <img id="treeImg" src="tree.png" alt="Christmas tree">
+        <img id="treeImg" src="tree.png" alt="The tree">
     </div>
 
-    <button id="hangButton">leave me a gift!</button>
-    <button id="cancelButton" class="outline" hidden>cancel :[</button>
+    <button id="hangButton" type="button">leave me a gift!</button>
+    <button id="cancelButton" class="outline" type="button" hidden>cancel :[</button>
+
+    <dialog id="writeBox">
+        <form id="form">
+            <h2>gimme gift &gt;:]</h2>
+            <p>Send me a message!</p>
+            <p>Send me some cool song recomends, movies welcome too!</p>
+
+            <p>pick a gift:</p>
+            <div id="picker">
+                <label>
+                    <input type="radio" name="gift" value="gift1.png" checked>
+                    <img src="gift1.png" alt="Gift 1">
+                </label>
+                <label>
+                    <input type="radio" name="gift" value="gift2.png">
+                    <img src="gift2.png" alt="Gift 2">
+                </label>
+                <label>
+                    <input type="radio" name="gift" value="gift3.png">
+                    <img src="gift3.png" alt="Gift 3">
+                </label>
+                <label>
+                    <input type="radio" name="gift" value="gift4.png">
+                    <img src="gift4.png" alt="Gift 4">
+                </label>
+                <label>
+                    <input type="radio" name="gift" value="gift5.png">
+                    <img src="gift5.png" alt="Gift 5">
+                </label>
+            </div>
+
+            <label for="nameInput">your name</label>
+            <input id="nameInput" type="text" maxlength="30" required>
+
+            <label for="messageInput">your message</label>
+            <textarea id="messageInput" maxlength="200" rows="4" required></textarea>
+
+            <p class="note">everyone who visits this page can read your message :]</p>
+
+            <div class="form-buttons">
+                <button type="submit">hang gift on tree :D</button>
+                <button type="button" id="formCancel" class="outline">cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="readBox">
+        <img id="readGift" alt="" width="80">
+        <p id="readMessage"></p>
+        <p id="readName" class="note"></p>
+        <button id="closeButton" class="outline" type="button">close</button>
+    </dialog>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
