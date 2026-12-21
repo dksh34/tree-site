@@ -10,3 +10,23 @@
     max-width: 80vw;
     height: auto;
 }
+
+.outline {
+    background: transparent;
+    color: inherit;
+}
+
+.gift {
+    position: absolute;
+    width: 10%;
+    transform: translate(-50%, -50%);
+}
+ 
+.gift:hover {
+    transform: translate(-50%, -50%) scale(1.2);
+}
+ 
+#tree.placing .gift {
+    pointer-events: none;
+}
+
