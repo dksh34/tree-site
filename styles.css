@@ -5,35 +5,38 @@
 body {
     min-height: 100vh;
     margin: 0;
-    padding: 24px 16px 34px;
+    padding: 6.5vh 16px 7vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     background: #0d1b2a;
     color: #f8f9fa;
-    font-family: system-ui, sans-serif;
+    font-family: Comfortaa, "Comic Sans MS", cursive;
     text-align: center;
 }
 
 h1 {
-    margin: 0 0 14px;
-    font-size: 1.65rem;
-    font-weight: 800;
+    margin: 0 0 3vh;
+    font-size: clamp(22px, 3.7vw, 37px);
+    font-weight: 700;
+    line-height: 1.15;
 }
 
 #count {
-    margin: 0 0 14px;
+    margin: 0 0 2vh;
+    font-size: clamp(14px, 2.1vw, 21px);
 }
 
 #hint {
-    margin: 0 0 12px;
+    margin: 0 0 2vh;
+    font-size: clamp(13px, 1.8vw, 18px);
 }
 
 #tree {
     position: relative;
-    width: min(260px, 80vw);
-    height: min(260px, 60vh);
-    margin: 0 auto 20px;
+    width: min(80vw, 57vh);
+    height: min(80vw, 57vh);
+    margin: 0 auto 5vh;
 }
 
 #treeImg {
@@ -44,12 +47,12 @@ h1 {
 }
 
 button {
-    padding: 8px 14px;
+    padding: 1.3vh 1.3vw;
     border: 0;
     border-radius: 999px;
     background: #f4f1ed;
     color: #111;
-    font: 14px Georgia, serif;
+    font: clamp(11px, 1.5vw, 15px) Georgia, serif;
     cursor: pointer;
 }
 
