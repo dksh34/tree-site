@@ -1,81 +1,171 @@
-* {
-    box-sizing: border-box;
+/* Gift pop-ups */
+dialog {
+    width: min(600px, calc(100vw - 24px));
+    max-width: 600px;
+    max-height: 94vh;
+    overflow-y: auto;
+    padding: 28px 26px 30px;
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+    color: #111;
+    font-family: Comfortaa, "Comic Sans MS", cursive;
+    text-align: left;
 }
 
-body {
-    min-height: 100vh;
-    margin: 0;
-    padding: 6.5vh 16px 7vh;
+dialog::backdrop {
+    background: #0d1b2a;
+}
+
+dialog h2 {
+    margin: 20px 0 24px;
+    font-size: clamp(25px, 5vw, 34px);
+    font-weight: 700;
+}
+
+dialog p {
+    margin: 18px 0;
+}
+
+#form {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    background: #0d1b2a;
-    color: #f8f9fa;
-    font-family: Comfortaa, "Comic Sans MS", cursive;
-    text-align: center;
+    align-items: flex-start;
+    gap: 10px;
 }
 
-h1 {
-    margin: 0 0 3vh;
-    font-size: clamp(22px, 3.7vw, 37px);
-    font-weight: 700;
-    line-height: 1.15;
+#picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 2px 0 16px;
 }
 
-#count {
-    margin: 0 0 2vh;
-    font-size: clamp(14px, 2.1vw, 21px);
-}
-
-#hint {
-    margin: 0 0 2vh;
-    font-size: clamp(13px, 1.8vw, 18px);
-}
-
-#tree {
+#picker label {
     position: relative;
-    width: min(80vw, 57vh);
-    height: min(80vw, 57vh);
-    margin: 0 auto 5vh;
-}
-
-#treeImg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-button {
-    padding: 1.3vh 1.3vw;
-    border: 0;
-    border-radius: 999px;
-    background: #f4f1ed;
-    color: #111;
-    font: clamp(11px, 1.5vw, 15px) Georgia, serif;
+    display: grid;
+    place-items: center;
+    width: 90px;
+    height: 90px;
+    border: 3px solid transparent;
+    border-radius: 16px;
     cursor: pointer;
 }
 
-.outline {
-    border: 1px solid #f4f1ed;
-    background: transparent;
-    color: inherit;
-}
-
-[hidden] {
-    display: none !important;
-}
-
-.gift {
+#picker input {
     position: absolute;
-    width: 10%;
-    transform: translate(-50%, -50%);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
-.gift:hover {
-    transform: translate(-50%, -50%) scale(1.2);
-}
-
-#tree.placing .gift {
+#picker img {
+    width: 76px;
+    height: 76px;
+    padding: 4px;
+    object-fit: contain;
     pointer-events: none;
+}
+
+#picker label:has(input:checked) {
+    border-color: green;
+    background: #e5f3e9;
+}
+
+#picker input:focus-visible + img {
+    outline: 2px solid #0d1b2a;
+    outline-offset: 3px;
+}
+
+#form > label {
+    margin-top: 6px;
+    font-weight: 700;
+}
+
+#nameInput,
+#messageInput {
+    width: 100%;
+    max-width: 470px;
+    padding: 10px;
+    border: 2px solid #c9c19b;
+    border-radius: 10px;
+    background: #fff;
+    color: #111;
+    font: inherit;
+}
+
+#nameInput {
+    max-width: 316px;
+    min-height: 44px;
+}
+
+#messageInput {
+    min-height: 88px;
+    resize: vertical;
+}
+
+dialog .note {
+    margin: 12px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.form-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px;
+    width: 100%;
+    margin-top: 12px;
+}
+
+dialog button {
+    min-height: 60px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: #f0f0f0;
+    color: #111;
+    font: 20px Georgia, serif;
+}
+
+dialog button.outline {
+    border: 2px solid #666;
+    background: #fff;
+    color: #555;
+}
+
+#readBox {
+    text-align: center;
+}
+
+#readGift {
+    max-width: 30vw;
+    height: auto;
+}
+
+@media (max-width: 480px) {
+    dialog {
+        padding: 22px 18px;
+    }
+
+    #picker label {
+        width: 76px;
+        height: 76px;
+    }
+
+    #picker img {
+        width: 64px;
+        height: 64px;
+    }
+
+    .form-buttons {
+        gap: 12px;
+    }
+
+    dialog button {
+        font-size: 17px;
+    }
 }
