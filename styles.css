@@ -1,19 +1,66 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px 16px 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #0d1b2a;
+    color: #f8f9fa;
+    font-family: system-ui, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    margin: 0 0 14px;
+    font-size: 1.65rem;
+    font-weight: 800;
+}
+
+#count {
+    margin: 0 0 14px;
+}
+
+#hint {
+    margin: 0 0 12px;
+}
+
 #tree {
     position: relative;
-    width: fit-content;
-    margin: 16px auto;
+    width: min(260px, 80vw);
+    height: min(260px, 60vh);
+    margin: 0 auto 20px;
 }
- 
-#treeImage {
+
+#treeImg {
     display: block;
-    width: 300px;
-    max-width: 80vw;
-    height: auto;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+button {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #f4f1ed;
+    color: #111;
+    font: 14px Georgia, serif;
+    cursor: pointer;
 }
 
 .outline {
+    border: 1px solid #f4f1ed;
     background: transparent;
     color: inherit;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 .gift {
@@ -21,12 +68,11 @@
     width: 10%;
     transform: translate(-50%, -50%);
 }
- 
+
 .gift:hover {
     transform: translate(-50%, -50%) scale(1.2);
 }
- 
+
 #tree.placing .gift {
     pointer-events: none;
 }
-
