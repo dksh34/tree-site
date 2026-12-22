@@ -1,6 +1,6 @@
 // melody tree — search, pick, customize, place, hang
 
-import { checkQuery, mapResponse, checkGift, clampPos, checkStyle, watchUrl, MESSAGE_MAX } from "./shared.js";
+import { checkQuery, checkItems, checkGift, clampPos, checkStyle, watchUrl, MESSAGE_MAX } from "./shared.js";
 
 // paste your existing firebaseConfig object here (it's public browser config, not a secret)
 const firebaseConfig = {
@@ -91,6 +91,25 @@ function setThumb(img, fallback, url, alt) {
     img.src = url;
 }
 
+// the gift images, keyed by the style value stored in the record
+const GIFT_PNG = {
+    gold: "gift1.png", // green bauble
+    crimson: "gift5.png", // red present
+    mint: "gift2.png", // gingerbread
+    ice: "gift3.png", // blue present
+    violet: "gift4.png", // purple present
+};
+
+function giftFor(style) {
+    return GIFT_PNG[style] || GIFT_PNG.gold;
+}
+
+function showGiftPreview(style) {
+    const s = checkStyle(style);
+    discPreview.className = "preview-gift st-" + s;
+    setThumb(discThumb, discFallback, giftFor(s), "");
+}
+
 function setStatus(el, kind, msg) {
     if (!msg) {
         el.hidden = true;
@@ -151,16 +170,14 @@ function makeOrnament(key, gift) {
     btn.style.top = gift.y + "%";
     btn.setAttribute("aria-label", gift.title + " by " + gift.artist + ". Open this music gift.");
 
-    const face = document.createElement("span");
-    face.className = "face";
     const img = document.createElement("img");
     img.alt = "";
     img.loading = "lazy";
     const fb = document.createElement("span");
+    fb.className = "fb";
     fb.textContent = "♪";
     fb.setAttribute("aria-hidden", "true");
-    setThumb(img, fb, gift.thumbnail, "");
-    face.append(img, fb);
+    setThumb(img, fb, giftFor(gift.style), "");
 
     // hover/focus card — aria-hidden because the button's label already says all this
     const pop = document.createElement("span");
@@ -181,7 +198,7 @@ function makeOrnament(key, gift) {
     txt.append(t1, t2);
     pop.append(pimg, pfb, txt);
 
-    btn.append(face, pop);
+    btn.append(img, pop);
     btn.addEventListener("click", () => openDetail(gift));
     return btn;
 }
@@ -275,11 +292,22 @@ detailDialog.addEventListener("close", () => {
 
 // ---------- create dialog ----------
 let createOpener = null;
+let pendingCreate = false; // sign-in was triggered from the create button
 
-createButton.addEventListener("click", () => {
+function openCreate() {
     createOpener = document.activeElement;
     if (!createDialog.open) createDialog.showModal();
     searchInput.focus();
+}
+
+createButton.addEventListener("click", () => {
+    if (window.firebase.auth().currentUser) {
+        openCreate();
+    } else {
+        // you have to be signed in before you can hang anything
+        pendingCreate = true;
+        openAuth("Sign in to create a music gift — GitHub or email, your call.");
+    }
 });
 
 cancelButton.addEventListener("click", () => createDialog.close());
@@ -302,11 +330,10 @@ function resetForm() {
     pick = null;
     selected.hidden = true;
     setThumb(selThumb, selThumbFallback, "", "");
-    setThumb(discThumb, discFallback, "", "");
 
     const gold = giftForm.querySelector("input[value='gold']");
     if (gold) gold.checked = true;
-    discPreview.className = "disc st-gold";
+    showGiftPreview("gold");
 
     nameInput.value = "";
     messageInput.value = "";
@@ -370,7 +397,7 @@ async function runSearch() {
             return;
         }
 
-        const items = mapResponse(data).items;
+        const items = checkItems(data).items;
         if (seq !== searchSeq) return;
 
         if (items.length === 0) {
@@ -443,7 +470,6 @@ function choose(item) {
     selTitle.textContent = item.title;
     selArtist.textContent = item.artist;
     setThumb(selThumb, selThumbFallback, item.thumbnail, "Cover image for " + item.title);
-    setThumb(discThumb, discFallback, item.thumbnail, "");
     refreshSave();
 }
 
@@ -487,7 +513,7 @@ messageInput.addEventListener("input", updateChars);
 
 giftForm.addEventListener("change", (e) => {
     if (e.target && e.target.name === "style") {
-        discPreview.className = "disc st-" + checkStyle(e.target.value);
+        showGiftPreview(e.target.value);
     }
 });
 
@@ -573,8 +599,11 @@ function authFail(err) {
 }
 
 function authDone(msg) {
-    authDialog.close();
+    const shouldOpenCreate = pendingCreate;
+    pendingCreate = false;
     showToast(msg);
+    authDialog.close();
+    if (shouldOpenCreate) setTimeout(openCreate, 0); // after the auth dialog's own close handler
 }
 
 authButton.addEventListener("click", () => {
@@ -588,6 +617,7 @@ authButton.addEventListener("click", () => {
 authCancel.addEventListener("click", () => authDialog.close());
 
 authDialog.addEventListener("close", () => {
+    pendingCreate = false;
     authPassword.value = "";
     if (authOpener) authOpener.focus();
     authOpener = null;
@@ -599,6 +629,17 @@ ghButton.addEventListener("click", async () => {
     try {
         await window.firebase.auth().signInWithPopup(new window.firebase.auth.GithubAuthProvider());
         authDone("Signed in with GitHub 🎉");
+    } catch (e) {
+        authFail(e);
+    }
+});
+
+// anonymous sign-in — no email, no password, still a real auth session
+guestButton.addEventListener("click", async () => {
+    authError.hidden = true;
+    try {
+        await window.firebase.auth().signInAnonymously();
+        authDone("Signed in as a guest 🎉");
     } catch (e) {
         authFail(e);
     }
@@ -629,16 +670,6 @@ async function emailAuth(kind) {
 
 signInButton.addEventListener("click", () => emailAuth("in"));
 signUpButton.addEventListener("click", () => emailAuth("up"));
-
-guestButton.addEventListener("click", async () => {
-    authError.hidden = true;
-    try {
-        await window.firebase.auth().signInAnonymously();
-        authDone("Signed in as a guest 🎉");
-    } catch (e) {
-        authFail(e);
-    }
-});
 
 authPassword.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -719,6 +750,7 @@ function showError(msg) {
 
 // ---------- start ----------
 setPlace(50, 40);
+showGiftPreview("gold");
 updateChars();
 refreshSave();
 updateCount();

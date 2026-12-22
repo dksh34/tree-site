@@ -93,6 +93,30 @@ export function watchUrl(videoId) {
     return isVideoId(videoId) ? `https://www.youtube.com/watch?v=${videoId}` : "https://www.youtube.com/";
 }
 
+// the server already sends { items: [{ videoId, title, artist, thumbnail }] } —
+// this checks that shape before the page trusts it (mapResponse above is for
+// raw YouTube responses, running it on ours would drop everything)
+export function checkItems(data) {
+    const raw = data && Array.isArray(data.items) ? data.items : [];
+    const out = [];
+    const seen = new Set();
+
+    for (const it of raw) {
+        if (!it || typeof it !== "object") continue;
+        const id = typeof it.videoId === "string" ? it.videoId.trim() : "";
+        if (!isVideoId(id) || seen.has(id)) continue;
+        seen.add(id);
+        out.push({
+            videoId: id,
+            title: typeof it.title === "string" && it.title.trim() ? it.title.trim().slice(0, TITLE_MAX) : "Untitled video",
+            artist: typeof it.artist === "string" && it.artist.trim() ? it.artist.trim().slice(0, ARTIST_MAX) : "Unknown channel",
+            thumbnail: typeof it.thumbnail === "string" && isHttpUrl(it.thumbnail) ? it.thumbnail : "",
+        });
+    }
+
+    return { items: out };
+}
+
 // checks a gift record and returns a cleaned copy ready to save
 export function checkGift(raw) {
     if (!raw || typeof raw !== "object") return { ok: false, message: "Gift data is missing." };

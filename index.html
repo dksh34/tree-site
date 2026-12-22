@@ -31,20 +31,12 @@
         <section class="tree-section">
             <h2 class="sr-only">The gift tree</h2>
             <div id="tree">
-                <span class="star" aria-hidden="true">★</span>
-                <span class="layer l1" aria-hidden="true"></span>
-                <span class="layer l2" aria-hidden="true"></span>
-                <span class="layer l3" aria-hidden="true"></span>
-                <span class="trunk" aria-hidden="true"></span>
+                <img id="treeImg" src="tree.png" alt="The gift tree">
                 <p id="treeEmpty">loading the tree…</p>
                 <div id="ornaments"></div>
             </div>
         </section>
     </main>
-
-    <footer>
-        <p>Songs are looked up with the official YouTube Data API v3 and open on YouTube. Nothing ever plays audio on this page by itself — results are YouTube videos, so they aren't all guaranteed to be songs.</p>
-    </footer>
 
     <noscript><p class="noscript">This page needs JavaScript to search for songs and hang gifts.</p></noscript>
 
@@ -87,29 +79,26 @@
 
             <fieldset>
                 <legend>3 · pick an ornament style</legend>
-                <div id="styles" role="group" aria-label="Ornament style">
-                    <label class="swatch s-gold"><input type="radio" name="style" value="gold" checked><span class="dot" aria-hidden="true"></span>Gold</label>
-                    <label class="swatch s-crimson"><input type="radio" name="style" value="crimson"><span class="dot" aria-hidden="true"></span>Crimson</label>
-                    <label class="swatch s-ice"><input type="radio" name="style" value="ice"><span class="dot" aria-hidden="true"></span>Ice</label>
-                    <label class="swatch s-mint"><input type="radio" name="style" value="mint"><span class="dot" aria-hidden="true"></span>Mint</label>
-                    <label class="swatch s-violet"><input type="radio" name="style" value="violet"><span class="dot" aria-hidden="true"></span>Violet</label>
+                <div id="styles" role="group" aria-label="Which gift hangs on the tree">
+                    <label class="swatch s-gold"><input type="radio" name="style" value="gold" checked><img src="gift1.png" alt=""><span>Bauble</span></label>
+                    <label class="swatch s-crimson"><input type="radio" name="style" value="crimson"><img src="gift5.png" alt=""><span>Red present</span></label>
+                    <label class="swatch s-ice"><input type="radio" name="style" value="ice"><img src="gift3.png" alt=""><span>Blue present</span></label>
+                    <label class="swatch s-mint"><input type="radio" name="style" value="mint"><img src="gift2.png" alt=""><span>Gingerbread</span></label>
+                    <label class="swatch s-violet"><input type="radio" name="style" value="violet"><img src="gift4.png" alt=""><span>Purple present</span></label>
                 </div>
                 <div class="preview-row">
-                    <span id="discPreview" class="disc st-gold">
+                    <span id="discPreview" class="preview-gift st-gold">
                         <img id="discThumb" alt="" hidden>
                         <span id="discFallback" aria-hidden="true">♪</span>
                     </span>
-                    <p class="small">This is roughly how it'll look on the tree — the cover comes from the video you picked.</p>
+                    <p class="small">This is how your gift will hang on the tree.</p>
                 </div>
             </fieldset>
 
             <fieldset>
                 <legend>4 · choose where it hangs</legend>
                 <div id="placeMap" tabindex="0" role="group" aria-label="Placement map. Click or tap a spot, or use the arrow keys to move the marker.">
-                    <span class="layer l1" aria-hidden="true"></span>
-                    <span class="layer l2" aria-hidden="true"></span>
-                    <span class="layer l3" aria-hidden="true"></span>
-                    <span class="trunk" aria-hidden="true"></span>
+                    <img class="map-img" src="tree.png" alt="">
                     <span id="marker" aria-hidden="true"></span>
                 </div>
                 <p class="small">Arrow keys move it too (hold Shift for bigger hops), Home puts it back.</p>

@@ -4,6 +4,7 @@ import {
     checkQuery,
     mapVideo,
     mapResponse,
+    checkItems,
     clampPos,
     checkGift,
     checkStyle,
@@ -73,6 +74,35 @@ test("malformed responses come back as an empty list, not a crash", () => {
 
 test("duplicate ids only show once", () => {
     assert.equal(mapResponse({ items: [item, item] }).items.length, 1);
+});
+
+// ---- the server's own response, as the page receives it ----
+
+const fromServer = {
+    items: [
+        { videoId: "dQw4w9WgXcQ", title: "A Song Title", artist: "An Artist", thumbnail: "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg" },
+        { videoId: "dQw4w9WgXcQ", title: "dupe", artist: "x", thumbnail: "" }, // dropped
+        { videoId: "!!!bad", title: "junk", artist: "x", thumbnail: "" }, // dropped
+        "nonsense",
+        null,
+    ],
+};
+
+test("server-shaped items survive the page's check (the double-map bug)", () => {
+    const items = checkItems(fromServer).items;
+    assert.equal(items.length, 1);
+    assert.equal(items[0].videoId, "dQw4w9WgXcQ");
+    assert.equal(items[0].title, "A Song Title");
+});
+
+test("checkItems tolerates junk and missing fields", () => {
+    assert.deepEqual(checkItems(null), { items: [] });
+    assert.deepEqual(checkItems({}), { items: [] });
+    assert.deepEqual(checkItems({ items: "no" }), { items: [] });
+    const items = checkItems({ items: [{ videoId: "dQw4w9WgXcQ" }] }).items;
+    assert.equal(items[0].title, "Untitled video");
+    assert.equal(items[0].artist, "Unknown channel");
+    assert.equal(items[0].thumbnail, "");
 });
 
 // ---- positions ----
