@@ -3,76 +3,172 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>gifting tree !!</title>
+    <meta name="description" content="Melody Tree — find a song, write a note, hang it on the tree for everyone to see.">
+    <title>Melody Tree — gift a song</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <h1>GIFTS HOORAY :D</h1>
-    <p id="count">gifts: 0</p>
-    <p id="hint" hidden>tap the tree where you want your gift!</p>
-    <p id="status" role="status" aria-live="polite" hidden></p>
+    <header>
+        <span class="brand"><span aria-hidden="true">♪</span> Melody Tree</span>
+        <div id="authArea">
+            <span id="authLabel" class="small">not signed in</span>
+            <button id="authButton" class="ghost" type="button">Sign in</button>
+        </div>
+        <p id="count" aria-live="polite">loading gifts…</p>
+    </header>
 
-    <div id="tree">
-        <img id="treeImg" src="tree.png" alt="The tree">
-    </div>
+    <main>
+        <section class="hero">
+            <h1>Gift a song, hang it on the tree</h1>
+            <p class="lede">Find a track you like, write it a little note, pick an ornament style and a spot — then hang it up for everyone who visits.</p>
+            <button id="createButton" type="button">Create a music gift</button>
+            <p id="status" role="status" aria-live="polite" hidden></p>
+        </section>
 
-    <button id="hangButton" type="button">leave me a gift!</button>
-    <button id="cancelButton" class="outline" type="button" hidden>cancel :[</button>
+        <section class="tree-section">
+            <h2 class="sr-only">The gift tree</h2>
+            <div id="tree">
+                <span class="star" aria-hidden="true">★</span>
+                <span class="layer l1" aria-hidden="true"></span>
+                <span class="layer l2" aria-hidden="true"></span>
+                <span class="layer l3" aria-hidden="true"></span>
+                <span class="trunk" aria-hidden="true"></span>
+                <p id="treeEmpty">loading the tree…</p>
+                <div id="ornaments"></div>
+            </div>
+        </section>
+    </main>
 
-    <dialog id="writeBox">
-        <form id="form">
-            <h2>gimme gift &gt;:]</h2>
-            <p>Send me a message!</p>
-            <p>Send me some cool song recomends, movies welcome too!</p>
+    <footer>
+        <p>Songs are looked up with the official YouTube Data API v3 and open on YouTube. Nothing ever plays audio on this page by itself — results are YouTube videos, so they aren't all guaranteed to be songs.</p>
+    </footer>
 
-            <p>pick a gift:</p>
-            <div id="picker">
-                <label>
-                    <input type="radio" name="gift" value="gift1.png" checked>
-                    <img src="gift1.png" alt="Gift 1">
-                </label>
-                <label>
-                    <input type="radio" name="gift" value="gift2.png">
-                    <img src="gift2.png" alt="Gift 2">
-                </label>
-                <label>
-                    <input type="radio" name="gift" value="gift3.png">
-                    <img src="gift3.png" alt="Gift 3">
-                </label>
-                <label>
-                    <input type="radio" name="gift" value="gift4.png">
-                    <img src="gift4.png" alt="Gift 4">
-                </label>
-                <label>
-                    <input type="radio" name="gift" value="gift5.png">
-                    <img src="gift5.png" alt="Gift 5">
-                </label>
+    <noscript><p class="noscript">This page needs JavaScript to search for songs and hang gifts.</p></noscript>
+
+    <dialog id="createDialog" aria-labelledby="createTitle">
+        <form id="giftForm" novalidate>
+            <h2 id="createTitle">Create a music gift</h2>
+            <p class="small">Everyone who visits this page will see your gift on the tree.</p>
+
+            <fieldset>
+                <legend>1 · find a song</legend>
+                <label for="searchInput">Search YouTube for a song or music video</label>
+                <div class="search-row">
+                    <input id="searchInput" type="search" placeholder="e.g. yellow coldplay" autocomplete="off" aria-describedby="searchHint">
+                    <button id="searchButton" class="btn" type="button">Search</button>
+                </div>
+                <p id="searchHint" class="small">Searches YouTube videos through the official YouTube Data API v3 — there's no official YouTube Music search API, and not every result will be a song. Pick the one you want.</p>
+                <p id="searchStatus" role="status" aria-live="polite" hidden></p>
+                <ul id="searchResults" aria-label="Search results"></ul>
+            </fieldset>
+
+            <div id="selected" hidden>
+                <img id="selThumb" alt="" width="72" height="72" hidden>
+                <span id="selThumbFallback" aria-hidden="true" hidden>♪</span>
+                <div>
+                    <p class="label">selected track</p>
+                    <p id="selTitle"></p>
+                    <p id="selArtist" class="small"></p>
+                </div>
+                <button id="clearSelection" class="link" type="button">change</button>
             </div>
 
-            <label for="nameInput">your name</label>
-            <input id="nameInput" type="text" maxlength="30" required>
+            <fieldset>
+                <legend>2 · add your note</legend>
+                <label for="nameInput">Your name <span class="small">(optional)</span></label>
+                <input id="nameInput" type="text" maxlength="30" placeholder="e.g. Sam">
+                <label for="messageInput">Your message <span class="small">(optional)</span></label>
+                <textarea id="messageInput" maxlength="200" rows="3" placeholder="say something about the song…" aria-describedby="charCount"></textarea>
+                <p id="charCount" class="small">200 characters left</p>
+            </fieldset>
 
-            <label for="messageInput">your message</label>
-            <textarea id="messageInput" maxlength="200" rows="4" required></textarea>
+            <fieldset>
+                <legend>3 · pick an ornament style</legend>
+                <div id="styles" role="group" aria-label="Ornament style">
+                    <label class="swatch s-gold"><input type="radio" name="style" value="gold" checked><span class="dot" aria-hidden="true"></span>Gold</label>
+                    <label class="swatch s-crimson"><input type="radio" name="style" value="crimson"><span class="dot" aria-hidden="true"></span>Crimson</label>
+                    <label class="swatch s-ice"><input type="radio" name="style" value="ice"><span class="dot" aria-hidden="true"></span>Ice</label>
+                    <label class="swatch s-mint"><input type="radio" name="style" value="mint"><span class="dot" aria-hidden="true"></span>Mint</label>
+                    <label class="swatch s-violet"><input type="radio" name="style" value="violet"><span class="dot" aria-hidden="true"></span>Violet</label>
+                </div>
+                <div class="preview-row">
+                    <span id="discPreview" class="disc st-gold">
+                        <img id="discThumb" alt="" hidden>
+                        <span id="discFallback" aria-hidden="true">♪</span>
+                    </span>
+                    <p class="small">This is roughly how it'll look on the tree — the cover comes from the video you picked.</p>
+                </div>
+            </fieldset>
 
-            <p class="note">everyone who visits this page can read your message :]</p>
+            <fieldset>
+                <legend>4 · choose where it hangs</legend>
+                <div id="placeMap" tabindex="0" role="group" aria-label="Placement map. Click or tap a spot, or use the arrow keys to move the marker.">
+                    <span class="layer l1" aria-hidden="true"></span>
+                    <span class="layer l2" aria-hidden="true"></span>
+                    <span class="layer l3" aria-hidden="true"></span>
+                    <span class="trunk" aria-hidden="true"></span>
+                    <span id="marker" aria-hidden="true"></span>
+                </div>
+                <p class="small">Arrow keys move it too (hold Shift for bigger hops), Home puts it back.</p>
+            </fieldset>
 
-            <div class="form-buttons">
-                <button type="submit">hang gift on tree :D</button>
-                <button type="button" id="formCancel" class="outline">cancel</button>
+            <p id="formError" role="alert" hidden></p>
+
+            <div class="buttons">
+                <button id="saveButton" type="submit" disabled>Hang it on the tree</button>
+                <button id="cancelButton" class="ghost" type="button">Cancel</button>
             </div>
         </form>
     </dialog>
 
-    <dialog id="readBox">
-        <img id="readGift" alt="" width="80">
-        <p id="readMessage"></p>
-        <p id="readName" class="note"></p>
-        <button id="closeButton" class="outline" type="button">close</button>
+    <dialog id="detailDialog" aria-labelledby="detailTitle">
+        <div class="detail-img">
+            <img id="detailThumb" alt="" hidden>
+            <span id="detailFallback" aria-hidden="true" hidden>♪</span>
+        </div>
+        <h2 id="detailTitle"></h2>
+        <p id="detailArtist" class="small"></p>
+        <p id="detailMessage"></p>
+        <p id="detailMeta" class="small"></p>
+        <div class="buttons">
+            <a id="detailLink" class="btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+            <button id="detailClose" class="ghost" type="button">Close</button>
+        </div>
     </dialog>
 
+    <dialog id="authDialog" aria-labelledby="authTitle">
+        <h2 id="authTitle">Sign in</h2>
+        <p id="authNote" class="small">Pick a way to sign in — it's only so your gift can be saved and credited to you.</p>
+        <p id="authError" role="alert" hidden></p>
+
+        <div class="auth-buttons">
+            <button id="ghButton" type="button">Continue with GitHub</button>
+            <button id="guestButton" class="ghost" type="button">Continue as guest</button>
+        </div>
+
+        <p class="or small">or with email</p>
+
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="your password" minlength="6">
+
+        <div class="buttons">
+            <button id="signInButton" type="button">Sign in</button>
+            <button id="signUpButton" class="ghost" type="button">Create account</button>
+            <button id="authCancel" class="ghost" type="button">Cancel</button>
+        </div>
+    </dialog>
+
+    <p id="toast" role="status" aria-live="polite" hidden></p>
+
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 </body>
 </html>
