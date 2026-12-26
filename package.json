@@ -1,15 +1,22 @@
 {
-    "name": "melody-tree",
-    "version": "1.0.0",
-    "private": true,
-    "type": "module",
-    "description": "Gift a song and hang it on a shared tree.",
-    "scripts": {
-        "start": "node server.js",
-        "dev": "node --watch server.js",
-        "test": "node --test test/"
-    },
-    "engines": {
-        "node": ">=18"
-    }
+  "name": "melody-tree",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gift a song and hang it on a shared tree.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/",
+    "deploy": "cf deploy .",
+    "build": "cf build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
 }
