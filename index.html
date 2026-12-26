@@ -58,14 +58,20 @@
             </fieldset>
 
             <div id="selected" hidden>
-                <img id="selThumb" alt="" width="72" height="72" hidden>
-                <span id="selThumbFallback" aria-hidden="true" hidden>♪</span>
+                <a id="selLink" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" title="Open on YouTube">
+                    <img id="selThumb" alt="" width="72" height="72" hidden>
+                    <span id="selThumbFallback" aria-hidden="true" hidden>♪</span>
+                </a>
                 <div>
                     <p class="label">selected track</p>
                     <p id="selTitle"></p>
                     <p id="selArtist" class="small"></p>
                 </div>
+                <button id="previewPlay" class="ghost" type="button">▶ Play</button>
                 <button id="clearSelection" class="link" type="button">change</button>
+            </div>
+            <div id="previewPlayer" hidden>
+                <iframe id="previewFrame" title="Song preview" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
             </div>
 
             <fieldset>
@@ -97,10 +103,12 @@
 
             <fieldset>
                 <legend>4 · choose where it hangs</legend>
-                <div id="placeMap" tabindex="0" role="group" aria-label="Placement map. Click or tap a spot, or use the arrow keys to move the marker.">
+                <div id="placeMap" tabindex="0" role="group" aria-label="Placement map. Click or tap a spot, or use the arrow keys to move the marker. Gifts already on the tree show up as little thumbnails.">
                     <img class="map-img" src="tree.png" alt="">
+                    <div id="mapGifts" aria-hidden="true"></div>
                     <span id="marker" aria-hidden="true"></span>
                 </div>
+                <p id="placeHint" class="small" role="status" hidden></p>
                 <p class="small">Arrow keys move it too (hold Shift for bigger hops), Home puts it back.</p>
             </fieldset>
 
@@ -117,6 +125,7 @@
         <div class="detail-img">
             <img id="detailThumb" alt="" hidden>
             <span id="detailFallback" aria-hidden="true" hidden>♪</span>
+            <iframe id="detailPlayer" title="Video player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
         </div>
         <h2 id="detailTitle"></h2>
         <p id="detailArtist" class="small"></p>
@@ -134,7 +143,6 @@
         <p id="authError" role="alert" hidden></p>
 
         <div class="auth-buttons">
-            <button id="ghButton" type="button">Continue with GitHub</button>
             <button id="guestButton" class="ghost" type="button">Continue as guest</button>
         </div>
 

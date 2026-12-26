@@ -8,6 +8,9 @@ import {
     clampPos,
     checkGift,
     checkStyle,
+    spotTaken,
+    freeNear,
+    embedUrl,
     watchUrl,
     isVideoId,
     QUERY_MAX,
@@ -103,6 +106,36 @@ test("checkItems tolerates junk and missing fields", () => {
     assert.equal(items[0].title, "Untitled video");
     assert.equal(items[0].artist, "Unknown channel");
     assert.equal(items[0].thumbnail, "");
+});
+
+// ---- placement ----
+
+test("spots close together count as taken", () => {
+    const gifts = [{ x: 50, y: 40 }];
+    assert.equal(spotTaken(gifts, 50, 40), true);   // same spot
+    assert.equal(spotTaken(gifts, 54, 40), true);   // 4% to the right — would overlap
+    assert.equal(spotTaken(gifts, 50, 47), true);   // 7% below — would overlap
+    assert.equal(spotTaken(gifts, 65, 40), false);  // far enough away
+    assert.equal(spotTaken([], 50, 40), false);     // empty tree
+});
+
+test("freeNear steps around an occupied spot", () => {
+    const gifts = [{ x: 50, y: 40 }];
+    const moved = freeNear(gifts, 50, 40);
+    assert.notDeepEqual(moved, { x: 50, y: 40 });
+    assert.equal(spotTaken(gifts, moved.x, moved.y), false);
+    // an already-free spot comes back untouched
+    assert.deepEqual(freeNear(gifts, 20, 80), { x: 20, y: 80 });
+});
+
+// ---- embeds ----
+
+test("embedUrl builds the official YouTube embed", () => {
+    const url = embedUrl("dQw4w9WgXcQ", false);
+    assert.ok(url.startsWith("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"));
+    assert.ok(!url.includes("autoplay")); // nothing starts on its own
+    assert.ok(embedUrl("dQw4w9WgXcQ", true).includes("autoplay=1")); // only when asked
+    assert.equal(embedUrl("not a video id", false), "");
 });
 
 // ---- positions ----

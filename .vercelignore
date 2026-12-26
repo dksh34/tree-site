@@ -1,0 +1,5 @@
+# never upload the api key or local-only files
+.env
+.env.*
+node_modules/
+server.js

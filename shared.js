@@ -49,6 +49,29 @@ export function clampPos(x, y) {
     };
 }
 
+// ---- placement ----
+// gifts are about 9% wide, so anything closer than that would be overlapping
+const SPOT = 9;
+
+export function spotTaken(gifts, x, y) {
+    for (const g of gifts) {
+        if (Math.abs(g.x - x) < SPOT && Math.abs(g.y - y) < SPOT) return true;
+    }
+    return false;
+}
+
+// spiral out from where we'd like to be until a free spot turns up (or give up)
+export function freeNear(gifts, x, y) {
+    if (!spotTaken(gifts, x, y)) return { x, y };
+    for (let r = 4; r <= 60; r += 4) {
+        for (let a = 0; a < 360; a += 30) {
+            const p = clampPos(x + r * Math.cos((a * Math.PI) / 180), y + r * Math.sin((a * Math.PI) / 180));
+            if (!spotTaken(gifts, p.x, p.y)) return p;
+        }
+    }
+    return null; // tree is completely full
+}
+
 export function checkStyle(style) {
     return ALLOWED_STYLES.includes(style) ? style : ALLOWED_STYLES[0];
 }
@@ -91,6 +114,15 @@ export function mapResponse(data) {
 
 export function watchUrl(videoId) {
     return isVideoId(videoId) ? `https://www.youtube.com/watch?v=${videoId}` : "https://www.youtube.com/";
+}
+
+// the official YouTube embed, so a video can play right here on the page —
+// it's YouTube's own player, nothing is downloaded or stored by us.
+// autoplay only happens when the caller explicitly asks for it (the Play
+// button); the page never starts audio on its own.
+export function embedUrl(videoId, autoplay) {
+    if (!isVideoId(videoId)) return "";
+    return "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0" + (autoplay ? "&autoplay=1" : "");
 }
 
 // the server already sends { items: [{ videoId, title, artist, thumbnail }] } —

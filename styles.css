@@ -280,7 +280,7 @@ button.loading::before {
     width: clamp(44px, 9%, 78px);
     aspect-ratio: 1;
     padding: 0;
-    border: 2px solid var(--ring, var(--gold));
+    border: 0;
     border-radius: 16px;
     background: transparent;
     box-shadow: 0 6px 14px rgba(0, 0, 0, .4);
@@ -304,7 +304,7 @@ button.loading::before {
     transform: translateX(-50%);
     width: 8px;
     height: 7px;
-    border: 2px solid var(--ring, var(--gold));
+    border: 2px solid rgba(255, 255, 255, .7);
     border-bottom: 0;
     border-radius: 4px 4px 0 0;
 }
@@ -498,6 +498,37 @@ input:focus, textarea:focus { border-color: var(--gold); }
 
 #searchResults .thumb img { width: 100%; height: 100%; object-fit: cover; }
 
+#searchResults li { position: relative; }
+
+/* clicking the video itself opens it on YouTube — the rest of the row selects it */
+#searchResults .watch {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    bottom: 12px;
+    width: 84px;
+    z-index: 2;
+    border-radius: 10px;
+}
+
+#searchResults .watch::after {
+    content: "↗";
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .7);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#searchResults .watch:hover::after, #searchResults .watch:focus-visible::after {
+    background: var(--gold);
+    color: var(--on-gold);
+}
+
 #searchResults .txt { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 
 #searchResults .title {
@@ -558,6 +589,44 @@ input:focus, textarea:focus { border-color: var(--gold); }
 #selected p { margin: 2px 0; }
 #selected #selTitle { font-weight: 700; }
 
+/* the cover itself links out to YouTube */
+#selLink {
+    flex: none;
+    position: relative;
+    display: block;
+    border-radius: 10px;
+    line-height: 0;
+}
+
+#selLink::after {
+    content: "↗";
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .7);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#selLink:hover::after, #selLink:focus-visible::after { background: var(--gold); color: var(--on-gold); }
+
+/* in-page preview player */
+#previewPlayer { margin-top: 12px; }
+
+#previewPlayer iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 12px;
+    background: #000;
+}
+
+#previewPlayer[hidden] { display: none; }
+
 /* ---- style picker ---- */
 #styles { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -593,7 +662,6 @@ input:focus, textarea:focus { border-color: var(--gold); }
     flex: none;
     width: 96px;
     height: 96px;
-    border: 3px solid var(--ring, var(--gold));
     border-radius: 16px;
     background: var(--panel2);
     box-shadow: 0 8px 18px rgba(0, 0, 0, .4);
@@ -642,11 +710,37 @@ input:focus, textarea:focus { border-color: var(--gold); }
 
 #marker::after { content: "♪"; }
 
+/* occupied spots on the placement map */
+#placeHint { color: var(--gold2); }
+
+#mapGifts {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.map-gift {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 9%;
+    aspect-ratio: 1;
+}
+
+.map-gift img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .55));
+}
+
 /* ---- dialog buttons / detail ---- */
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
 .buttons > * { flex: 1 1 210px; }
 
 .detail-img {
+    position: relative;
     display: grid;
     place-items: center;
     width: 100%;
@@ -660,6 +754,17 @@ input:focus, textarea:focus { border-color: var(--gold); }
 }
 
 .detail-img img { width: 100%; height: 100%; object-fit: cover; }
+
+.detail-img iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+}
+
+.detail-img iframe[hidden] { display: none; }
 
 #detailMessage {
     margin: 14px 0 0;
@@ -710,6 +815,7 @@ input:focus, textarea:focus { border-color: var(--gold); }
     .search-row { flex-direction: column; }
     #searchResults { grid-template-columns: 1fr; }
     #searchResults .thumb { width: 70px; height: 48px; }
+    #searchResults .watch { width: 70px; }
     .buttons > * { flex: 1 1 100%; }
     #selected { flex-wrap: wrap; }
     .ornament .pop { max-width: 74vw; }

@@ -1,6 +1,6 @@
 // melody tree — search, pick, customize, place, hang
 
-import { checkQuery, checkItems, checkGift, clampPos, checkStyle, watchUrl, MESSAGE_MAX } from "./shared.js";
+import { checkQuery, checkItems, checkGift, clampPos, checkStyle, spotTaken, freeNear, watchUrl, embedUrl, MESSAGE_MAX } from "./shared.js";
 
 // paste your existing firebaseConfig object here (it's public browser config, not a secret)
 const firebaseConfig = {
@@ -33,6 +33,10 @@ const selThumbFallback = document.getElementById("selThumbFallback");
 const selTitle = document.getElementById("selTitle");
 const selArtist = document.getElementById("selArtist");
 const clearSelection = document.getElementById("clearSelection");
+const selLink = document.getElementById("selLink");
+const previewPlay = document.getElementById("previewPlay");
+const previewPlayer = document.getElementById("previewPlayer");
+const previewFrame = document.getElementById("previewFrame");
 const nameInput = document.getElementById("nameInput");
 const messageInput = document.getElementById("messageInput");
 const charCount = document.getElementById("charCount");
@@ -41,6 +45,8 @@ const discThumb = document.getElementById("discThumb");
 const discFallback = document.getElementById("discFallback");
 const placeMap = document.getElementById("placeMap");
 const marker = document.getElementById("marker");
+const mapGifts = document.getElementById("mapGifts");
+const placeHint = document.getElementById("placeHint");
 const formError = document.getElementById("formError");
 const saveButton = document.getElementById("saveButton");
 const cancelButton = document.getElementById("cancelButton");
@@ -48,6 +54,7 @@ const cancelButton = document.getElementById("cancelButton");
 const detailDialog = document.getElementById("detailDialog");
 const detailThumb = document.getElementById("detailThumb");
 const detailFallback = document.getElementById("detailFallback");
+const detailPlayer = document.getElementById("detailPlayer");
 const detailTitle = document.getElementById("detailTitle");
 const detailArtist = document.getElementById("detailArtist");
 const detailMessage = document.getElementById("detailMessage");
@@ -60,7 +67,6 @@ const authButton = document.getElementById("authButton");
 const authDialog = document.getElementById("authDialog");
 const authNote = document.getElementById("authNote");
 const authError = document.getElementById("authError");
-const ghButton = document.getElementById("ghButton");
 const guestButton = document.getElementById("guestButton");
 const authEmail = document.getElementById("authEmail");
 const authPassword = document.getElementById("authPassword");
@@ -135,6 +141,7 @@ function showToast(msg) {
 let giftsRef = null;
 let dbState = "loading"; // loading | ok | broken | offline
 const live = new Map(); // key -> ornament element, stops us rendering a record twice
+const placed = new Map(); // key -> gift record, so the placement map knows what's taken
 
 function updateCount() {
     const n = live.size;
@@ -154,6 +161,8 @@ function updateCount() {
     }
 
     treeEmpty.hidden = n > 0 || dbState === "loading";
+
+    if (createDialog.open) refreshMapGifts(); // keep the map current while picking a spot
 }
 
 function dbError() {
@@ -210,7 +219,10 @@ function added(snap) {
         console.log("skipping bad record", snap.key);
         return;
     }
-    live.set(snap.key, makeOrnament(snap.key, res.value));
+    const el = makeOrnament(snap.key, res.value);
+    ornaments.append(el); // actually put it on the tree
+    live.set(snap.key, el);
+    placed.set(snap.key, res.value);
     updateCount();
 }
 
@@ -220,11 +232,15 @@ function changed(snap) {
     if (!res.ok) {
         if (old) old.remove();
         live.delete(snap.key);
+        placed.delete(snap.key);
         updateCount();
         return;
     }
     if (old) old.remove();
-    live.set(snap.key, makeOrnament(snap.key, res.value));
+    const el = makeOrnament(snap.key, res.value);
+    ornaments.append(el); // re-attach the updated one too
+    live.set(snap.key, el);
+    placed.set(snap.key, res.value);
     updateCount();
 }
 
@@ -232,6 +248,7 @@ function removed(snap) {
     const old = live.get(snap.key);
     if (old) old.remove();
     live.delete(snap.key);
+    placed.delete(snap.key);
     updateCount();
 }
 
@@ -248,7 +265,7 @@ function initFirebase() {
 
     giftsRef = window.firebase.database().ref("gifts");
 
-    // whoever signs in — github, email, or a guest
+    // whoever signs in — email or a guest
     window.firebase.auth().onAuthStateChanged((user) => updateAuthUi(user));
 
     giftsRef.on("child_added", added, dbError);
@@ -280,12 +297,16 @@ function openDetail(gift) {
 
     setThumb(detailThumb, detailFallback, gift.thumbnail, "Cover image for " + gift.title);
     detailLink.href = watchUrl(gift.videoId);
+    detailPlayer.src = embedUrl(gift.videoId, false); // starts paused — click play inside it to hear the song
+    detailPlayer.hidden = false;
 
     if (!detailDialog.open) detailDialog.showModal();
 }
 
 detailClose.addEventListener("click", () => detailDialog.close());
 detailDialog.addEventListener("close", () => {
+    detailPlayer.hidden = true;
+    detailPlayer.removeAttribute("src"); // cutting the src stops any sound immediately
     if (detailOpener) detailOpener.focus();
     detailOpener = null;
 });
@@ -296,6 +317,9 @@ let pendingCreate = false; // sign-in was triggered from the create button
 
 function openCreate() {
     createOpener = document.activeElement;
+    refreshMapGifts();
+    const free = freeNear(placed.values(), place.x, place.y);
+    if (free) setPlace(free.x, free.y); // never start on top of an existing gift
     if (!createDialog.open) createDialog.showModal();
     searchInput.focus();
 }
@@ -306,7 +330,7 @@ createButton.addEventListener("click", () => {
     } else {
         // you have to be signed in before you can hang anything
         pendingCreate = true;
-        openAuth("Sign in to create a music gift — GitHub or email, your call.");
+        openAuth("Sign in to create a music gift — email or guest, your call.");
     }
 });
 
@@ -329,6 +353,7 @@ function resetForm() {
 
     pick = null;
     selected.hidden = true;
+    stopPreview();
     setThumb(selThumb, selThumbFallback, "", "");
 
     const gold = giftForm.querySelector("input[value='gold']");
@@ -452,7 +477,17 @@ function showResults(items) {
 
         btn.append(thumb, txt, badge);
         btn.addEventListener("click", () => choose(item));
-        li.append(btn);
+
+        // the video itself opens on YouTube; the rest of the row selects it
+        const watch = document.createElement("a");
+        watch.className = "watch";
+        watch.href = watchUrl(item.videoId);
+        watch.target = "_blank";
+        watch.rel = "noopener noreferrer";
+        watch.title = "Open on YouTube";
+        watch.setAttribute("aria-label", "Open " + item.title + " on YouTube");
+
+        li.append(btn, watch);
         searchResults.append(li);
     }
 }
@@ -470,12 +505,16 @@ function choose(item) {
     selTitle.textContent = item.title;
     selArtist.textContent = item.artist;
     setThumb(selThumb, selThumbFallback, item.thumbnail, "Cover image for " + item.title);
+    selLink.href = watchUrl(item.videoId); // clicking the cover opens the real video
+    selLink.setAttribute("aria-label", "Open " + item.title + " on YouTube");
+    stopPreview(); // a new pick means the old preview should go quiet
     refreshSave();
 }
 
 clearSelection.addEventListener("click", () => {
     pick = null;
     selected.hidden = true;
+    stopPreview();
     setThumb(selThumb, selThumbFallback, "", "");
     setThumb(discThumb, discFallback, "", "");
     for (const b of searchResults.querySelectorAll(".result")) {
@@ -484,6 +523,24 @@ clearSelection.addEventListener("click", () => {
     }
     refreshSave();
     searchInput.focus();
+});
+
+// the in-page preview player — it only ever starts because someone pressed Play
+function stopPreview() {
+    previewPlayer.hidden = true;
+    previewFrame.removeAttribute("src");
+    previewPlay.textContent = "▶ Play";
+}
+
+previewPlay.addEventListener("click", () => {
+    if (!previewPlayer.hidden) {
+        stopPreview();
+        return;
+    }
+    if (!pick) return;
+    previewFrame.src = embedUrl(pick.videoId, true); // they pressed Play, so starting the song is exactly what they asked for
+    previewPlayer.hidden = false;
+    previewPlay.textContent = "■ Stop";
 });
 
 searchInput.addEventListener("input", scheduleSearch);
@@ -520,19 +577,45 @@ giftForm.addEventListener("change", (e) => {
 // ---------- placement ----------
 let place = { x: 50, y: 40 };
 
+function showPlaceHint(msg) {
+    placeHint.textContent = msg;
+    placeHint.hidden = false;
+}
+
+// little gift thumbnails on the placement map, so nobody stacks on top of one
+function refreshMapGifts() {
+    mapGifts.textContent = "";
+    for (const g of placed.values()) {
+        const s = document.createElement("span");
+        s.className = "map-gift";
+        s.style.left = g.x + "%";
+        s.style.top = g.y + "%";
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = giftFor(g.style);
+        s.append(img);
+        mapGifts.append(s);
+    }
+}
+
 function setPlace(x, y) {
     place = clampPos(x, y);
     marker.style.left = place.x + "%";
     marker.style.top = place.y + "%";
+    placeHint.hidden = true; // moving clears the last "spot's taken" complaint
 }
 
 placeMap.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     placeMap.focus();
     const box = placeMap.getBoundingClientRect();
-    if (box.width && box.height) {
-        setPlace(((e.clientX - box.left) / box.width) * 100, ((e.clientY - box.top) / box.height) * 100);
+    if (!box.width || !box.height) return;
+    const p = clampPos(((e.clientX - box.left) / box.width) * 100, ((e.clientY - box.top) / box.height) * 100);
+    if (spotTaken(placed.values(), p.x, p.y)) {
+        showPlaceHint("That spot's already taken — pick another one.");
+        return;
     }
+    setPlace(p.x, p.y);
 });
 
 placeMap.addEventListener("keydown", (e) => {
@@ -546,12 +629,18 @@ placeMap.addEventListener("keydown", (e) => {
     else if (e.key === "ArrowDown") y += step;
     else if (e.key === "Home") {
         e.preventDefault();
-        setPlace(50, 40);
+        const free = freeNear(placed.values(), 50, 40) || { x: 50, y: 40 };
+        setPlace(free.x, free.y);
         return;
     } else return;
 
     e.preventDefault();
-    setPlace(x, y);
+    const p = clampPos(x, y);
+    if (spotTaken(placed.values(), p.x, p.y)) {
+        showPlaceHint("That spot's already taken — try another direction.");
+        return;
+    }
+    setPlace(p.x, p.y);
 });
 
 // ---------- signing in ----------
@@ -581,9 +670,6 @@ function openAuth(note) {
 function authFail(err) {
     const code = err && err.code ? err.code : "";
     const messages = {
-        "auth/popup-closed-by-user": "The sign-in window was closed before it finished.",
-        "auth/cancelled-popup-request": "The sign-in window was closed before it finished.",
-        "auth/account-exists-with-different-credential": "That email already belongs to a different sign-in method.",
         "auth/email-already-in-use": "That email already has an account — try Sign in instead.",
         "auth/invalid-credential": "Wrong email or password.",
         "auth/invalid-login-credentials": "Wrong email or password.",
@@ -621,17 +707,6 @@ authDialog.addEventListener("close", () => {
     authPassword.value = "";
     if (authOpener) authOpener.focus();
     authOpener = null;
-});
-
-// popup has to be kicked off inside the click handler or browsers block it
-ghButton.addEventListener("click", async () => {
-    authError.hidden = true;
-    try {
-        await window.firebase.auth().signInWithPopup(new window.firebase.auth.GithubAuthProvider());
-        authDone("Signed in with GitHub 🎉");
-    } catch (e) {
-        authFail(e);
-    }
 });
 
 // anonymous sign-in — no email, no password, still a real auth session
@@ -710,6 +785,11 @@ giftForm.addEventListener("submit", async (e) => {
         return;
     }
 
+    if (spotTaken(placed.values(), place.x, place.y)) {
+        showError("That spot already has a gift on it — pick another spot on the map.");
+        return;
+    }
+
     if (!giftsRef) {
         showError("The shared tree isn't set up, so gifts can't be saved — see the README (Firebase).");
         return;
@@ -734,7 +814,8 @@ giftForm.addEventListener("submit", async (e) => {
         showToast("Your music gift is on the tree! 🎉");
         createDialog.close(); // only closes once it's really saved
     } catch (err) {
-        showError("Couldn't save your gift — check your connection and try again. Your form is still here.");
+        console.error("gift save failed:", err);
+        showError(saveFailMessage(err));
     } finally {
         saving = false;
         saveButton.classList.remove("loading");
@@ -746,6 +827,21 @@ giftForm.addEventListener("submit", async (e) => {
 function showError(msg) {
     formError.hidden = false;
     formError.textContent = msg;
+}
+
+// firebase errors are cryptic — say what a person can actually do about it
+function saveFailMessage(err) {
+    const code = (err && err.code) || "";
+    if (code === "PERMISSION_DENIED") {
+        return "Firebase refused the save — the database rules don't allow creating gifts. Republish firebase-rules.json (Realtime Database → Rules → paste → Publish), then try again. Your form is still here.";
+    }
+    if (code === "auth/user-token-expired" || code === "auth/invalid-user-token" || code === "auth/user-disabled") {
+        return "Your sign-in session is no longer valid — sign out, sign in again, then hit save. Your form is still here.";
+    }
+    if (code === "NETWORK_ERROR" || code === "app/network-error" || code === "FETCH_ERROR") {
+        return "Couldn't reach Firebase — check your connection and try again. Your form is still here.";
+    }
+    return "Couldn't save your gift" + (code ? " (" + code + ")" : "") + " — press F12 and check the console for the details. Your form is still here.";
 }
 
 // ---------- start ----------
